@@ -1,0 +1,158 @@
+syntax = "proto3";
+
+option csharp_namespace = "ChatGrpc";
+
+package chat;
+
+import "google/protobuf/timestamp.proto";
+
+
+// ============================
+// Service Definition
+// ============================
+
+service ChatService {
+
+  // -------- Unary RPCs --------
+
+  rpc CreateRoom (CreateRoomRequest) returns (CreateRoomResponse);
+
+  rpc JoinRoom (JoinRoomRequest) returns (JoinRoomResponse);
+
+  rpc SendMessage (SendMessageRequest) returns (SendMessageResponse);
+
+  rpc GetRooms (GetRoomsRequest) returns (GetRoomsResponse);
+
+  rpc LeaveRoom(LeaveRoomRequest) returns (LeaveRoomResponse);
+
+
+  // -------- Server Streaming --------
+
+  // Streams historical messages (your GetMessages with pagination replaced by stream)
+  rpc GetMessages (GetMessagesRequest) returns (stream ChatMessage);
+
+
+  // -------- Bidirectional Streaming --------
+
+  // Real-time chat (replacement for your WebSocket ReceiveLoop)
+  rpc Chat (stream SendMessageRequest) returns (stream ChatMessage);
+}
+
+
+// ============================
+// Core Models
+// ============================
+
+message ChatMessage {
+  string id = 1;
+  string roomId = 2;
+  string senderId = 3;
+  string content = 4;
+  google.protobuf.Timestamp sentAt = 5;
+}
+
+message ChatRoom {
+  string id = 1;
+}
+
+message User {
+  string idUsers = 1;
+  string username = 2;
+}
+
+message UsersHasChatRooms {
+  string usersIdUsers = 1;
+  string chatRoomsId = 2;
+}
+
+
+// ============================
+// Requests / Responses
+// ============================
+
+// -------- Create Room --------
+
+message CreateRoomRequest {
+  repeated string userIds = 1;
+}
+
+message CreateRoomResponse {
+  string roomId = 1;
+}
+
+
+// -------- Join Room --------
+
+message JoinRoomRequest {
+  string roomId = 1;
+  string userId = 2;
+}
+
+message JoinRoomResponse {
+  bool success = 1;
+}
+
+//-----------Leave Room ----------
+message LeaveRoomRequest {
+  string userId =1;
+  string roomId= 2;
+}
+
+message LeaveRoomResponse {
+  bool success=1;
+}
+
+
+// -------- Send Message --------
+
+message SendMessageRequest {
+  string roomId = 1;
+  string content = 2;
+  string senderId = 3;
+}
+
+message SendMessageResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+
+// -------- Get Rooms --------
+
+message GetRoomsRequest {
+  string userId = 1;
+}
+
+message GetRoomsResponse {
+  repeated ChatRoom rooms = 1;
+}
+
+
+// -------- Get Messages (Streaming + Pagination) --------
+
+message GetMessagesRequest {
+  string roomId = 1;
+  int32 pageSize = 2;
+  int32 pageNumber = 3;
+}
+
+
+// ============================
+// Legacy WebSocket Envelope (mapped conceptually)
+// ============================
+
+/*
+NOTE:
+This replaces your:
+- SocketEnvelope
+- SocketRequest
+- switch(type)
+
+In gRPC, this is NOT used anymore because routing is method-based.
+Kept here only for conceptual mapping.
+*/
+
+message SocketResponse {
+  bool success = 1;
+  string message = 2;
+}
